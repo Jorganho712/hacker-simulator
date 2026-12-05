@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node server/index.js",
     "test:phones": "node tools/sim-phones.js",
-    "check:tracks": "node tools/check-tracks.js"
+    "check:tracks": "node tools/check-tracks.js",
+    "build:web": "node tools/build-static.js"
   },
   "engines": {
     "node": ">=18"

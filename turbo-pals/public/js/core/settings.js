@@ -22,6 +22,8 @@ export function loadSettings() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { s = {}; }
   const out = { ...DEFAULTS, ...s, profile: { ...DEFAULTS.profile, ...(s.profile || {}) } };
+  // phones and tablets start on medium graphics (can be changed in Settings)
+  if (s.quality === undefined && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) out.quality = 'medium';
   return out;
 }
 

@@ -20,6 +20,7 @@ export class InputManager {
     this.pads = [];
     this.padPrev = new Map();
     this.lastPadMenu = 0;
+    this.touch = { left: false, right: false, gas: false, brake: false, drift: false };
 
     window.addEventListener('keydown', (e) => this.keyDown(e));
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -87,8 +88,8 @@ export class InputManager {
   // ------------------------------------------------ polling
   update(dt) {
     // keyboard steering is smoothed so taps are not too twitchy
-    const l = this.keys.has('KeyA') || this.keys.has('ArrowLeft');
-    const r = this.keys.has('KeyD') || this.keys.has('ArrowRight');
+    const l = this.keys.has('KeyA') || this.keys.has('ArrowLeft') || this.touch.left;
+    const r = this.keys.has('KeyD') || this.keys.has('ArrowRight') || this.touch.right;
     const target = (r ? 1 : 0) - (l ? 1 : 0);
     const rate = target === 0 ? 9 : Math.sign(target) !== Math.sign(this.kbSteer) ? 12 : 6;
     this.kbSteer += Math.max(-rate * dt, Math.min(rate * dt, target - this.kbSteer));
@@ -125,6 +126,42 @@ export class InputManager {
     this.padPrev.set(p.index, p.buttons.map((b) => b.pressed));
   }
 
+  /** On-screen touch buttons (single player on phones/tablets). */
+  bindTouch(root) {
+    const hold = (el, on) => {
+      const key = el.dataset.touch;
+      const ids = new Set();
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+        ids.add(e.pointerId);
+        this.touch[key] = true;
+        el.classList.add('on');
+        if (on) on();
+      });
+      const up = (e) => {
+        if (!ids.delete(e.pointerId) || ids.size) return;
+        this.touch[key] = false;
+        el.classList.remove('on');
+      };
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, up);
+    };
+    root.querySelectorAll('[data-touch]').forEach((el) => hold(el));
+    root.querySelectorAll('[data-tbtn]').forEach((el) => {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const b = el.dataset.tbtn;
+        if (b === 'pause') this.onMenu?.('pause', 'touch');
+        else this.push(this.primarySlot, b);
+        el.classList.add('on');
+        setTimeout(() => el.classList.remove('on'), 120);
+      });
+    });
+    root.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  releaseTouch() { for (const k in this.touch) this.touch[k] = false; }
+
   /** Analog state for a racer slot. Keyboard and first gamepad are merged into the primary slot. */
   get(slot) {
     const out = { steer: 0, throttle: 0, brake: false, drift: false };
@@ -138,6 +175,10 @@ export class InputManager {
       if (k.has('KeyW') || k.has('ArrowUp')) out.throttle = 1;
       if (k.has('KeyS') || k.has('ArrowDown')) out.brake = true;
       if (k.has('Space') || k.has('ShiftLeft') || k.has('ShiftRight')) out.drift = true;
+      const t = this.touch;
+      if (t.gas) out.throttle = 1;
+      if (t.brake) out.brake = true;
+      if (t.drift) out.drift = true;
       const p = this.pads[0];
       if (p) {
         const ax = p.axes[0] || 0;

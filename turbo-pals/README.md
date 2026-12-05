@@ -9,7 +9,29 @@ live with the Web Audio API.
 
 ---
 
-## Quick start
+## Play online (no install)
+
+**https://jorganho712.github.io/hacker-simulator/turbo-pals/**
+
+The web version runs entirely in the browser (computer, tablet or phone) and has everything for
+**single player**: Grand Prix, Quick Race, Time Trial and Battle against AI, the garage and settings.
+Drive with the keyboard, a gamepad, or the on-screen touch buttons on phones and tablets
+(hold the device sideways).
+
+Using **phones as controllers** (Local Multiplayer) needs the small Node.js server below, because the
+phones talk to the computer over your Wi-Fi — the web version shows a hint instead.
+
+| Touch button | Action |
+| --- | --- |
+| ◀ ▶ | Steer |
+| **GAS** / **BRAKE** | Accelerate / brake and reverse |
+| **DRIFT** | Hold while turning to drift, release for a mini-turbo |
+| **ITEM** | Use your item |
+| 🎥 · ❚❚ | Change camera · pause |
+
+---
+
+## Quick start (full version with phone multiplayer)
 
 Requirements: **Node.js 18 or newer** (tested with Node 26) and a modern desktop browser (Chrome, Edge or Firefox).
 
@@ -155,7 +177,8 @@ turbo-pals/
 │     └─ data/              Characters, karts, items, tracks
 └─ tools/
    ├─ sim-phones.js   Simulates 1–4 phone controllers (join, customise, ready, drive, reconnect)
-   └─ check-tracks.js Validates track geometry
+   ├─ check-tracks.js Validates track geometry
+   └─ build-static.js Builds the single-player web version (GitHub Pages)
 ```
 
 **How multiplayer works:** the computer runs the entire simulation. Phones only send compact input
@@ -177,6 +200,14 @@ npm run test:phones -- ABCD 4 60
 # validate track geometry (overlaps, slopes, nothing placed on the starting grid)
 npm run check:tracks
 ```
+
+```powershell
+# build the static web version (single player) into a folder, e.g. for GitHub Pages
+npm run build:web -- dist-static
+```
+
+The repository's GitHub Actions workflow runs this on every push to `main` and publishes the
+result at `/turbo-pals/` on GitHub Pages.
 
 In the browser console of the game page, `__game` exposes debug hooks used for automated testing:
 `__game.debugAutopilot = true` (AI drives the human karts) and `__game.timeScale = 4` (fast-forward).

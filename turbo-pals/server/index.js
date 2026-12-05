@@ -47,7 +47,9 @@ app.use((req, res, next) => {
 app.use('/vendor/three', express.static(path.join(ROOT, 'node_modules/three')));
 app.use('/fonts/fredoka', express.static(path.join(ROOT, 'node_modules/@fontsource/fredoka')));
 app.use('/fonts/bungee', express.static(path.join(ROOT, 'node_modules/@fontsource/bungee')));
-app.get(['/play', '/play/'], (req, res) => res.sendFile(path.join(ROOT, 'public/controller.html')));
+app.get('/play', (req, res) => res.sendFile(path.join(ROOT, 'public/controller.html')));
+// the controller uses relative asset paths, so keep it at /play (no trailing slash)
+app.get('/play/', (req, res) => res.redirect(301, '/play' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '')));
 app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
 
 app.get('/api/net', (req, res) => {

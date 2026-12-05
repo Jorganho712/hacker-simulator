@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <title>TURBO PALS — Kart Party</title>
-  <link rel="icon" href="/favicon.svg" />
-  <link rel="stylesheet" href="/fonts/fredoka/400.css" />
-  <link rel="stylesheet" href="/fonts/fredoka/500.css" />
-  <link rel="stylesheet" href="/fonts/fredoka/600.css" />
-  <link rel="stylesheet" href="/fonts/fredoka/700.css" />
-  <link rel="stylesheet" href="/fonts/bungee/400.css" />
-  <link rel="stylesheet" href="/css/game.css" />
+  <link rel="icon" href="./favicon.svg" />
+  <link rel="stylesheet" href="./fonts/fredoka/400.css" />
+  <link rel="stylesheet" href="./fonts/fredoka/500.css" />
+  <link rel="stylesheet" href="./fonts/fredoka/600.css" />
+  <link rel="stylesheet" href="./fonts/fredoka/700.css" />
+  <link rel="stylesheet" href="./fonts/bungee/400.css" />
+  <link rel="stylesheet" href="./css/game.css" />
   <script type="importmap">
-    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+    { "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
   </script>
 </head>
 <body>
@@ -153,10 +153,22 @@
     </section>
   </div>
 
+  <!-- on-screen controls for touch screens (single player) -->
+  <div id="touch">
+    <div class="t-steer"><button data-touch="left" aria-label="Steer left">◀</button><button data-touch="right" aria-label="Steer right">▶</button></div>
+    <div class="t-act">
+      <button data-tbtn="item" class="t-item">ITEM</button>
+      <button data-touch="drift" class="t-drift">DRIFT</button>
+      <button data-touch="brake" class="t-brake">BRAKE</button>
+      <button data-touch="gas" class="t-gas">GAS</button>
+    </div>
+    <div class="t-top"><button data-tbtn="camera" aria-label="Camera">🎥</button><button data-tbtn="pause" aria-label="Pause">❚❚</button></div>
+  </div>
+
   <div id="toast" class="toast"></div>
   <div id="fps"></div>
 
-  <script src="/socket.io/socket.io.min.js"></script>
-  <script type="module" src="/js/main.js"></script>
+  <script src="./socket.io/socket.io.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>

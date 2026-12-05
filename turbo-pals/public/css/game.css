@@ -59,6 +59,7 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; b
 .menu-btn span { display: flex; flex-direction: column; font-family: var(--display); font-size: 21px; letter-spacing: .5px; }
 .menu-btn small { font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
 .menu-btn.accent { border-color: rgba(62,193,255,.7); background: linear-gradient(180deg, rgba(25,110,190,.9), rgba(20,50,120,.9)); }
+.menu-btn.locked { opacity: .6; filter: saturate(.5); }
 .menu-row { display: flex; gap: 10px; }
 .menu-btn.small { flex: 1; padding: 9px 12px; gap: 8px; }
 .menu-btn.small i { width: 34px; height: 34px; font-size: 20px; }
@@ -276,7 +277,7 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; b
 .hud-deadline.show { display: block; }
 
 /* ---------- misc ---------- */
-.toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 200%); padding: 12px 22px; border-radius: 14px; background: #fff; color: var(--ink); font-weight: 700; z-index: 50; transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.toast { max-width: min(680px, 92vw); text-align: center; position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 200%); padding: 12px 22px; border-radius: 14px; background: #fff; color: var(--ink); font-weight: 700; z-index: 50; transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .toast.show { transform: translate(-50%, 0); }
 #fps { position: fixed; right: 8px; bottom: 6px; font: 600 12px monospace; color: #9f9; z-index: 60; display: none; text-shadow: 0 1px 2px #000; }
 #preview-layer { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
@@ -285,3 +286,24 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; b
   .slots { grid-template-columns: repeat(2, 1fr); }
   .controls-card { display: none; }
 }
+
+/* ---------- touch controls (phones / tablets, single player) ---------- */
+#touch { display: none; position: fixed; inset: 0; z-index: 25; pointer-events: none; }
+body.touch.racing #touch { display: block; }
+body.touch { touch-action: none; overscroll-behavior: none; }
+#touch button { pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; font: 400 clamp(13px, 2.4vmin, 20px) var(--display); color: #fff; border: 3px solid rgba(255,255,255,.55); background: rgba(20,10,50,.42); backdrop-filter: blur(2px); border-radius: 50%; display: grid; place-items: center; text-shadow: 0 2px 0 rgba(0,0,0,.4); transition: transform .06s, background .06s; }
+#touch button.on { transform: scale(.92); background: rgba(255,255,255,.35); }
+.t-steer { position: absolute; left: max(2vw, env(safe-area-inset-left)); bottom: 4vh; display: flex; gap: 2.5vmin; }
+.t-steer button { width: 19vmin; height: 19vmin; font-size: 7vmin !important; }
+.t-act { position: absolute; right: max(2vw, env(safe-area-inset-right)); bottom: 4vh; display: grid; grid-template-columns: auto auto; gap: 2vmin; align-items: end; }
+.t-act .t-gas { width: 22vmin; height: 22vmin; background: rgba(40,190,100,.5); }
+.t-act .t-brake { width: 15vmin; height: 15vmin; background: rgba(230,60,80,.45); justify-self: end; }
+.t-act .t-drift { width: 17vmin; height: 17vmin; background: rgba(255,150,30,.5); }
+.t-act .t-item { width: 15vmin; height: 15vmin; background: rgba(60,150,255,.5); justify-self: end; }
+.t-top { position: absolute; top: 12vh; left: 50%; transform: translateX(-50%); display: flex; gap: 2vmin; }
+.t-top button { width: 10vmin; height: 10vmin; font-size: 3.5vmin !important; }
+body.touch .hud-minimap.corner { top: 24%; bottom: auto; left: 1.5%; width: clamp(90px, 20vmin, 170px); }
+body.touch .hud-speed { right: auto; left: 50%; transform: translateX(-50%); bottom: 1.5%; text-align: center; }
+body.touch .hud-speed .drift { margin: 0 auto; }
+body.touch .hud-speed .spd b { font-size: clamp(20px, 4.5vmin, 40px); }
+body.touch .hud-wrong { top: 36%; }

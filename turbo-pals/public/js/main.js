@@ -17,6 +17,8 @@ import { escapeHtml } from './ui/hud.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const POINTS = [15, 12, 10, 8, 6, 4, 3, 2, 1, 0, 0, 0];
+// Web-only build (GitHub Pages): no Node server, so phone multiplayer is unavailable.
+const STATIC = window.TP_STATIC === true || typeof window.io !== 'function';
 const KEYBOARD_COLOR = '#ff4d6d';
 const KART_ICONS = { comet: '🏎️', zipper: '🛵', brickboss: '🧱', hoverblade: '🛸', bubblepod: '🫧', dune: '🏜️', formula: '🏁', hotrod: '🔥', tub: '🛁', rocket: '🚀', monster: '🦖', retro: '🚗' };
 const ACC_ICONS = { none: '🚫', spoiler: '🪽', flag: '🚩', antenna: '📡', horns: '🐂', duck: '🦆', jets: '🚀' };
@@ -78,6 +80,9 @@ class App {
     this.fps = { n: 0, t: 0 };
 
     this.bindUI();
+    this.isTouch = window.matchMedia('(pointer: coarse)').matches;
+    document.body.classList.toggle('touch', this.isTouch);
+    this.input.bindTouch($('#touch'));
     this.net.on('lobby', () => this.onLobby());
     this.net.on('status', () => { this.renderJoin(); this.updatePlayersChip(); });
     this.net.on('connection', (m) => this.onConnection(m));
@@ -87,7 +92,13 @@ class App {
 
     this.startAttract();
     this.show('s-splash', { replace: true });
-    fetch('/api/net').then((r) => r.json()).then((n) => { this.netInfo = n; this.renderJoin(); }).catch(() => {});
+    if (STATIC) {
+      const mb = $('[data-action="multi"]');
+      mb.classList.add('locked');
+      $('small', mb).textContent = 'Phones need the PC server (npm start)';
+    } else {
+      fetch('./api/net').then((r) => r.json()).then((n) => { this.netInfo = n; this.renderJoin(); }).catch(() => {});
+    }
     this.applyFpsSetting();
 
     this.last = performance.now();
@@ -310,7 +321,9 @@ class App {
         this.show('s-tracks');
         break;
       case 'battle': sfx(); this.ctx = { mode: 'battle' }; this.startSession(); break;
-      case 'multi': sfx(); this.multi = true; this.show('s-lobby'); break;
+      case 'multi':
+        if (STATIC) { this.audio.sfx('back'); this.toast('Phone multiplayer needs the local server: run "npm start" on a computer (see the README). Single player works here!', 5000); return; }
+        sfx(); this.multi = true; this.show('s-lobby'); break;
       case 'garage': sfx(); this.show('s-garage'); break;
       case 'settings': sfx(); this.show('s-settings'); break;
       case 'back': this.back(); break;
@@ -358,7 +371,7 @@ class App {
     if (players.length) {
       el.innerHTML = `📱 Room <b>${this.net.room || '····'}</b> ${players.map((p) => `<span class="pd" style="background:${p.connected ? p.color : '#555'}"></span>`).join('')}`;
     } else {
-      el.innerHTML = `🎮 ${escapeHtml(this.settings.name)} · ${this.net.online ? 'phones can join in Local Multiplayer' : 'offline'}`;
+      el.innerHTML = `🎮 ${escapeHtml(this.settings.name)} · ${STATIC ? 'single player · web version' : this.net.online ? 'phones can join in Local Multiplayer' : 'offline'}`;
     }
   }
 
@@ -425,6 +438,7 @@ class App {
         this.hideScreens();
         this.input.racing = true;
         this.input.clearQueues();
+        this.input.releaseTouch();
         document.body.classList.add('racing');
       } catch (err) {
         console.error(err);
@@ -449,6 +463,7 @@ class App {
     if (!this.race || this.race.isAttract || this.race.phase === 'results') return;
     this.race.paused = true;
     this.input.racing = false;
+    this.input.releaseTouch();
     this.audio.sfx('pause');
     this.show('s-pause', { replace: true });
   }
@@ -627,7 +642,7 @@ class App {
     const url = this.joinUrl();
     const qr = $('#qr');
     if (url) {
-      const src = `/api/qr?url=${encodeURIComponent(url)}`;
+      const src = `./api/qr?url=${encodeURIComponent(url)}`;
       if (qr.getAttribute('src') !== src) qr.src = src;
       $('#join-url').textContent = url;
     } else {
