@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#120a2e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>TURBO PALS Controller</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/fonts/fredoka/500.css" />
+  <link rel="stylesheet" href="/fonts/fredoka/700.css" />
+  <link rel="stylesheet" href="/fonts/bungee/400.css" />
+  <link rel="stylesheet" href="/css/controller.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- connection / join -->
+    <section id="v-join" class="view active">
+      <div class="join-card">
+        <div class="logo-mini"><span>TURBO</span><span>PALS</span></div>
+        <p class="join-sub">Phone controller</p>
+        <label class="field">
+          <span>Your name</span>
+          <input id="name-input" maxlength="12" autocomplete="off" placeholder="Racer" />
+        </label>
+        <button id="join-btn" class="cta">Join race <b id="join-room"></b></button>
+        <p id="join-msg" class="join-msg"></p>
+      </div>
+    </section>
+
+    <!-- lobby: customise -->
+    <section id="v-setup" class="view">
+      <header class="setup-head">
+        <div class="me">
+          <div id="me-avatar" class="me-avatar"></div>
+          <div>
+            <div id="me-name" class="me-name">Player</div>
+            <div id="me-slot" class="me-slot">P1</div>
+          </div>
+        </div>
+        <button id="ready-btn" class="ready-btn">READY</button>
+      </header>
+      <nav class="tabs" id="tabs">
+        <button data-tab="character" class="on">Racer</button>
+        <button data-tab="kart">Kart</button>
+        <button data-tab="wheels">Wheels</button>
+        <button data-tab="paint">Paint</button>
+        <button data-tab="trail">Trail</button>
+        <button data-tab="extras">Extras</button>
+      </nav>
+      <div class="setup-body">
+        <div id="choices" class="choices"></div>
+        <aside class="stats-card">
+          <div id="pick-title" class="pick-title"></div>
+          <div id="pick-desc" class="pick-desc"></div>
+          <div id="stats" class="stats"></div>
+        </aside>
+      </div>
+      <p class="setup-hint">Watch the big screen to see your racer in 3D. Press READY when you're set!</p>
+    </section>
+
+    <!-- menu pad -->
+    <section id="v-menu" class="view">
+      <div class="pad-top">
+        <div class="pad-me"><span id="pad-dot" class="dot"></span><span id="pad-name">P1</span></div>
+        <div id="pad-phase" class="pad-phase">Menu</div>
+        <button class="mini-btn" data-btn="pause" aria-label="Pause">❚❚</button>
+      </div>
+      <div class="pad-body">
+        <div class="dpad">
+          <button data-btn="up" class="dp up">▲</button>
+          <button data-btn="left" class="dp left">◀</button>
+          <button data-btn="right" class="dp right">▶</button>
+          <button data-btn="down" class="dp down">▼</button>
+          <span class="dp-center"></span>
+        </div>
+        <div class="pad-msg" id="pad-msg">Use the pad to pick menus on the big screen</div>
+        <div class="ab">
+          <button data-btn="back" class="ab-b">B<small>Back</small></button>
+          <button data-btn="ok" class="ab-a">A<small>OK</small></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- driving controller -->
+    <section id="v-drive" class="view">
+      <div class="hud-top">
+        <div class="pad-me"><span id="drv-dot" class="dot"></span><span id="drv-name">P1</span></div>
+        <div class="top-actions">
+          <button class="mini-btn" id="btn-calib">⟲ Center</button>
+          <button class="mini-btn" data-btn="horn">📯 Horn</button>
+          <button class="mini-btn" data-btn="camera">🎥 Cam</button>
+          <button class="mini-btn" data-btn="pause">❚❚</button>
+          <button class="mini-btn" id="btn-settings">⚙</button>
+        </div>
+        <div class="net" id="net">--ms</div>
+      </div>
+
+      <div class="drive-grid" id="drive-grid">
+        <div class="joy" id="joy"><div class="joy-ring"></div><div class="joy-knob" id="joy-knob"></div></div>
+        <button class="big-btn brake" id="btn-brake" data-hold="brake"><span>BRAKE</span><small>reverse</small></button>
+        <button class="big-btn drift" id="btn-drift" data-hold="drift"><span>DRIFT</span><small>hold + steer</small></button>
+
+        <div class="center-zone">
+          <div class="race-info">
+            <div class="pos" id="drv-pos">-</div>
+            <div class="lap" id="drv-lap">LAP -/-</div>
+          </div>
+          <div class="item-slot" id="item-slot"><div class="item-empty">NO ITEM</div></div>
+          <div class="steer-meter">
+            <div class="wheel" id="steer-wheel">
+              <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="9"/><circle cx="50" cy="50" r="10" fill="currentColor"/><path d="M8 50h32M60 50h32M50 60v32" stroke="currentColor" stroke-width="9"/><circle cx="50" cy="8" r="5" fill="#ff3b6b"/></svg>
+            </div>
+            <div class="steer-bar"><div class="steer-fill" id="steer-fill"></div><div class="steer-mid"></div></div>
+            <div class="steer-mode" id="steer-mode">TILT</div>
+          </div>
+          <div class="drift-meter"><div id="drift-fill"></div></div>
+        </div>
+
+        <button class="big-btn item" id="btn-item" data-btn="item"><span>ITEM</span><small>use</small></button>
+        <button class="big-btn gas" id="btn-gas" data-hold="gas"><span>GAS</span><small>hold</small></button>
+      </div>
+      <div id="rotate-hint" class="rotate-hint"><div>↻</div>Turn your phone sideways</div>
+    </section>
+
+    <!-- settings sheet -->
+    <div id="settings" class="sheet">
+      <div class="sheet-card">
+        <h2>Controller settings</h2>
+        <div class="setting">
+          <span>Steering</span>
+          <div class="seg" id="seg-steer">
+            <button data-v="tilt">Tilt (motion)</button>
+            <button data-v="joystick">Joystick</button>
+          </div>
+        </div>
+        <div class="setting">
+          <span>Tilt sensitivity <b id="sens-val"></b></span>
+          <input type="range" id="sens" min="1" max="10" step="1" />
+        </div>
+        <div class="setting">
+          <span>Joystick sensitivity <b id="jsens-val"></b></span>
+          <input type="range" id="jsens" min="1" max="10" step="1" />
+        </div>
+        <label class="setting check"><input type="checkbox" id="opt-autogas" /> <span>Auto-accelerate (frees your right thumb)</span></label>
+        <label class="setting check"><input type="checkbox" id="opt-invert" /> <span>Invert tilt</span></label>
+        <label class="setting check"><input type="checkbox" id="opt-vibe" /> <span>Vibration</span></label>
+        <div class="sheet-actions">
+          <button id="btn-motion" class="cta small">Enable motion sensors</button>
+          <button id="btn-calib2" class="cta small ghost">Calibrate center</button>
+        </div>
+        <p id="motion-status" class="motion-status"></p>
+        <button id="settings-close" class="cta">Done</button>
+      </div>
+    </div>
+
+    <div id="banner" class="banner"></div>
+    <div id="toast" class="toast"></div>
+  </div>
+  <script src="/socket.io/socket.io.min.js"></script>
+  <script type="module" src="/js/controller/controller.js"></script>
+</body>
+</html>

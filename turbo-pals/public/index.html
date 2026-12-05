@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TURBO PALS — Kart Party</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/fonts/fredoka/400.css" />
+  <link rel="stylesheet" href="/fonts/fredoka/500.css" />
+  <link rel="stylesheet" href="/fonts/fredoka/600.css" />
+  <link rel="stylesheet" href="/fonts/fredoka/700.css" />
+  <link rel="stylesheet" href="/fonts/bungee/400.css" />
+  <link rel="stylesheet" href="/css/game.css" />
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div id="vignette"></div>
+  <div id="hud"></div>
+  <div id="preview-layer"></div>
+
+  <div id="ui">
+    <!-- SPLASH -->
+    <section class="screen" id="s-splash">
+      <div class="splash">
+        <div class="logo big"><span class="l1">TURBO</span><span class="l2">PALS</span><span class="tag">KART PARTY</span></div>
+        <button class="btn primary pulse" data-nav data-action="start">Press START</button>
+        <p class="hint">Click, press <kbd>Enter</kbd> or a gamepad button</p>
+      </div>
+    </section>
+
+    <!-- MAIN MENU -->
+    <section class="screen" id="s-menu">
+      <div class="menu-wrap">
+        <div class="menu-left">
+          <div class="logo"><span class="l1">TURBO</span><span class="l2">PALS</span><span class="tag">KART PARTY</span></div>
+          <nav class="menu-list">
+            <button class="btn menu-btn" data-nav data-action="gp"><i>🏆</i><span>Grand Prix<small>Race a cup of tracks for points</small></span></button>
+            <button class="btn menu-btn" data-nav data-action="quick"><i>🏁</i><span>Quick Race<small>Pick a track and go</small></span></button>
+            <button class="btn menu-btn" data-nav data-action="tt"><i>⏱️</i><span>Time Trial<small>Beat your best time &amp; ghost</small></span></button>
+            <button class="btn menu-btn" data-nav data-action="battle"><i>💥</i><span>Battle<small>Pop hearts in the arena</small></span></button>
+            <button class="btn menu-btn accent" data-nav data-action="multi"><i>📱</i><span>Local Multiplayer<small>Scan the QR code · up to 4 phones</small></span></button>
+            <div class="menu-row">
+              <button class="btn menu-btn small" data-nav data-action="tracks"><i>🗺️</i><span>Tracks</span></button>
+              <button class="btn menu-btn small" data-nav data-action="garage"><i>🔧</i><span>Garage</span></button>
+              <button class="btn menu-btn small" data-nav data-action="settings"><i>⚙️</i><span>Settings</span></button>
+            </div>
+          </nav>
+        </div>
+        <div class="menu-right">
+          <div class="players-chip" id="menu-players"></div>
+          <div class="controls-card">
+            <h4>Keyboard</h4>
+            <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows drive · <kbd>Space</kbd> drift · <kbd>E</kbd> item · <kbd>C</kbd> camera · <kbd>H</kbd> horn · <kbd>Esc</kbd> pause</p>
+            <h4>Phones</h4>
+            <p>Open <b>Local Multiplayer</b> and scan the QR code. Tilt to steer, hold GAS, hold DRIFT while turning.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CUPS -->
+    <section class="screen" id="s-cups">
+      <header class="scr-head"><button class="btn back" data-nav data-action="back">◀ Back</button><h2>Grand Prix</h2><div class="opts-sum" data-opts></div></header>
+      <div class="cups" id="cups"></div>
+    </section>
+
+    <!-- TRACKS -->
+    <section class="screen" id="s-tracks">
+      <header class="scr-head"><button class="btn back" data-nav data-action="back">◀ Back</button><h2 id="tracks-title">Choose a track</h2><div class="opts-sum" data-opts></div></header>
+      <div class="tracks" id="tracks"></div>
+    </section>
+
+    <!-- LOBBY -->
+    <section class="screen" id="s-lobby">
+      <header class="scr-head"><button class="btn back" data-nav data-action="back">◀ Back</button><h2>Local Multiplayer</h2><div></div></header>
+      <div class="lobby">
+        <div class="join-card">
+          <div class="qr-wrap"><img id="qr" alt="QR code to join" /><div class="qr-room" id="room-code">····</div></div>
+          <ol class="steps">
+            <li>Connect phones to the <b>same Wi-Fi</b> as this computer.</li>
+            <li>Scan the QR code with the phone camera.</li>
+            <li>If the browser warns about the certificate, tap <b>Advanced → Proceed</b> (needed for tilt steering).</li>
+            <li>Pick your racer on the phone and press <b>READY</b>.</li>
+          </ol>
+          <div class="join-url" id="join-url"></div>
+          <div class="join-opts">
+            <select id="ip-select" class="select" data-nav></select>
+            <button class="btn tiny" id="proto-btn" data-nav data-action="proto">HTTPS</button>
+          </div>
+        </div>
+        <div class="slots" id="slots"></div>
+      </div>
+      <footer class="lobby-foot">
+        <div id="lobby-status" class="lobby-status">Waiting for players…</div>
+        <button class="btn primary" id="lobby-go" data-nav data-action="lobby-continue">Continue ▶</button>
+      </footer>
+    </section>
+
+    <!-- MODES (after lobby) -->
+    <section class="screen" id="s-modes">
+      <header class="scr-head"><button class="btn back" data-nav data-action="back">◀ Lobby</button><h2>Choose a mode</h2><div class="opts-sum" data-opts></div></header>
+      <div class="modes">
+        <button class="btn mode-card" data-nav data-action="gp"><i>🏆</i><b>Grand Prix</b><span>3 or 6 tracks, points table</span></button>
+        <button class="btn mode-card" data-nav data-action="quick"><i>🏁</i><b>Quick Race</b><span>Pick one track</span></button>
+        <button class="btn mode-card" data-nav data-action="battle"><i>💥</i><b>Battle</b><span>Arena, 3 hearts each</span></button>
+      </div>
+    </section>
+
+    <!-- GARAGE -->
+    <section class="screen" id="s-garage">
+      <header class="scr-head"><button class="btn back" data-nav data-action="back">◀ Back</button><h2>Garage</h2><div class="garage-name"><label>Name <input id="garage-name" maxlength="12" /></label></div></header>
+      <div class="garage">
+        <div class="garage-stage" id="garage-stage"><div class="drag-hint">⟲ drag to rotate</div></div>
+        <div class="garage-panel">
+          <nav class="tabs" id="garage-tabs"></nav>
+          <div class="choices" id="garage-choices"></div>
+          <div class="garage-info"><div class="pick-title" id="garage-title"></div><div class="pick-desc" id="garage-desc"></div><div class="stats" id="garage-stats"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="screen" id="s-settings">
+      <header class="scr-head"><button class="btn back" data-nav data-action="back">◀ Back</button><h2>Settings</h2><div></div></header>
+      <div class="settings" id="settings-list"></div>
+    </section>
+
+    <!-- LOADING -->
+    <section class="screen" id="s-loading">
+      <div class="loading"><div class="spinner"></div><div id="loading-text">Building track…</div><div class="loading-tip" id="loading-tip"></div></div>
+    </section>
+
+    <!-- PAUSE -->
+    <section class="screen overlay" id="s-pause">
+      <div class="pause-card">
+        <h2>Paused</h2>
+        <button class="btn primary" data-nav data-action="resume">Resume</button>
+        <button class="btn" data-nav data-action="restart">Restart</button>
+        <button class="btn" data-nav data-action="quit">Quit to menu</button>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="screen" id="s-results">
+      <div class="results">
+        <div class="results-head"><h2 id="results-title">Results</h2><div id="results-sub"></div></div>
+        <div class="results-table" id="results-table"></div>
+        <div class="results-actions" id="results-actions"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div id="fps"></div>
+
+  <script src="/socket.io/socket.io.min.js"></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
