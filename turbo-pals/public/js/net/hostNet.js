@@ -1,5 +1,8 @@
 // Host side of the multiplayer link. The computer owns the simulation; phones only send input.
+// With the Node server (npm start) phones connect through Socket.IO. In the web version
+// (GitHub Pages) there is no server, so phones connect peer-to-peer (see p2p.js).
 /* global io */
+import { P2PHostSocket } from './p2p.js';
 
 export class HostNet {
   constructor(input) {
@@ -10,17 +13,33 @@ export class HostNet {
     this.phaseInfo = {};
     this.listeners = { lobby: [], connection: [], status: [] };
     this.online = false;
-    if (typeof io !== 'function') {
-      console.warn('[net] socket.io client not available, local play only');
-      return;
+    this.netError = null;
+    this.p2p = typeof io !== 'function';
+    this.socket = null;
+    // the peer-to-peer link is only opened when Local Multiplayer is used (see start())
+    if (!this.p2p) this.attach(io({ transports: ['websocket'], reconnection: true, reconnectionDelay: 500, reconnectionDelayMax: 3000 }));
+    else {
+      // this tab already had a room (page reload): reopen it at once so the phones can rejoin
+      let had = false;
+      try { had = !!sessionStorage.getItem('tp_p2pRoom'); } catch { /* ignore */ }
+      if (had) this.start();
     }
-    this.socket = io({ transports: ['websocket'], reconnection: true, reconnectionDelay: 500, reconnectionDelayMax: 3000 });
-    this.socket.on('connect', () => this.hello());
-    this.socket.on('disconnect', () => { this.online = false; this.fire('status', false); });
-    this.socket.on('lobby', (l) => this.setLobby(l));
-    this.socket.on('i', (arr) => this.input.phoneInput(arr));
-    this.socket.on('btn', (m) => m && this.input.phoneButton(m.slot, m.b));
-    this.socket.on('player:connection', (m) => {
+  }
+
+  /** Open the phone link (web version). Safe to call repeatedly. */
+  start() {
+    if (!this.socket && this.p2p) this.attach(new P2PHostSocket());
+  }
+
+  attach(socket) {
+    this.socket = socket;
+    socket.on('connect', () => { this.netError = null; this.hello(); });
+    socket.on('disconnect', () => { this.online = false; this.fire('status', false); });
+    socket.on('net-error', (msg) => { this.netError = msg; this.fire('status', false); });
+    socket.on('lobby', (l) => this.setLobby(l));
+    socket.on('i', (arr) => this.input.phoneInput(arr));
+    socket.on('btn', (m) => m && this.input.phoneButton(m.slot, m.b));
+    socket.on('player:connection', (m) => {
       if (!m) return;
       this.input.setPhoneConnected(m.slot, m.connected);
       this.fire('connection', m);

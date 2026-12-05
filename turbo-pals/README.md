@@ -13,13 +13,17 @@ live with the Web Audio API.
 
 **https://jorganho712.github.io/hacker-simulator/turbo-pals/**
 
-The web version runs entirely in the browser (computer, tablet or phone) and has everything for
-**single player**: Grand Prix, Quick Race, Time Trial and Battle against AI, the garage and settings.
-Drive with the keyboard, a gamepad, or the on-screen touch buttons on phones and tablets
-(hold the device sideways).
+The web version runs entirely in the browser — nothing to install, works on any computer (school,
+library, a friend's laptop). It has everything: Grand Prix, Quick Race, Time Trial and Battle, the
+garage, settings **and Local Multiplayer with up to 4 phones as controllers**.
 
-Using **phones as controllers** (Local Multiplayer) needs the small Node.js server below, because the
-phones talk to the computer over your Wi-Fi — the web version shows a hint instead.
+- **Single player:** keyboard, gamepad, or the on-screen touch buttons on phones and tablets (hold the device sideways).
+- **Phones as controllers:** choose *Local Multiplayer* and scan the QR code. The phones only need
+  internet (any Wi-Fi or mobile data — they don't have to be on the same network as the computer).
+  The page connects each phone straight to the game with WebRTC (peer-to-peer); the free public
+  [PeerJS](https://peerjs.com) service only introduces them, and relays the small control messages
+  when a network blocks direct connections. Some very strict networks block WebRTC completely —
+  then use the local server below.
 
 | Touch button | Action |
 | --- | --- |
@@ -31,7 +35,7 @@ phones talk to the computer over your Wi-Fi — the web version shows a hint ins
 
 ---
 
-## Quick start (full version with phone multiplayer)
+## Quick start (local server — works without internet)
 
 Requirements: **Node.js 18 or newer** (tested with Node 26) and a modern desktop browser (Chrome, Edge or Firefox).
 
@@ -166,7 +170,8 @@ turbo-pals/
 │  └─ js/
 │     ├─ main.js            App: screens, menus, lobby, garage, settings, Grand Prix flow
 │     ├─ core/              input.js (keyboard, gamepad, phones) · settings.js
-│     ├─ net/hostNet.js     Host side of the multiplayer link
+│     ├─ net/hostNet.js     Host side of the multiplayer link (Socket.IO or peer-to-peer)
+│     ├─ net/p2p.js         Peer-to-peer phone link + lobby for the web version (PeerJS / WebRTC)
 │     ├─ controller/        Phone controller (tilt, joystick, buttons, setup)
 │     ├─ engine/            Renderer (split screen), particles, procedural textures
 │     ├─ models/            Characters and karts built from primitives
@@ -207,7 +212,8 @@ npm run build:web -- dist-static
 ```
 
 The repository's GitHub Actions workflow runs this on every push to `main` and publishes the
-result at `/turbo-pals/` on GitHub Pages.
+result at `/turbo-pals/` on GitHub Pages. In that build there is no Socket.IO, so the game page and
+`controller.html` switch to the peer-to-peer link in `public/js/net/p2p.js`.
 
 In the browser console of the game page, `__game` exposes debug hooks used for automated testing:
 `__game.debugAutopilot = true` (AI drives the human karts) and `__game.timeScale = 4` (fast-forward).
@@ -221,5 +227,8 @@ In the browser console of the game page, `__game` exposes debug hooks used for a
   Windows firewall when prompted (private networks).
 - **Tilt doesn't work** — make sure the page was opened over HTTPS (lock icon in the lobby), tap
   *Enable motion* on iPhone, or switch to joystick steering in the phone's ⚙ settings.
-- **Low frame rate** — Settings → Graphics quality → Medium or Low; fewer racers also helps.
+- **Low frame rate** — the game lowers its render resolution automatically when the frame rate drops
+  below ~50 fps. On slow computers also try Settings → Graphics quality → Medium or Low, and fewer racers.
+- **Web version: phones can't connect** — the phones and the computer need internet access; some
+  school or company networks block WebRTC. Try the phones on mobile data, or run the local server.
 - **Port already in use** — start with another port: `$env:PORT=3100; npm start`.

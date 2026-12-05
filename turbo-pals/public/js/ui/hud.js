@@ -228,6 +228,10 @@ export class Hud {
         g.strokeStyle = pass === 0 ? 'rgba(10,5,30,.75)' : line.main ? 'rgba(255,255,255,.92)' : 'rgba(255,210,63,.85)';
         g.lineWidth = pass === 0 ? (line.main ? 16 : 11) : line.main ? 8 : 5;
         if (!line.main && pass === 1) g.setLineDash([6, 6]); else g.setLineDash([]);
+        // drop shadow baked once here (a CSS filter would be recomputed every frame)
+        g.shadowColor = pass === 0 ? 'rgba(0,0,0,.5)' : 'transparent';
+        g.shadowBlur = pass === 0 ? 10 : 0;
+        g.shadowOffsetY = pass === 0 ? 5 : 0;
         g.stroke();
       }
     }

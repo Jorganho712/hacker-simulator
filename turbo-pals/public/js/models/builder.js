@@ -5,6 +5,18 @@ import { toonGradient } from '../engine/textures.js';
 
 const matCache = new Map();
 
+// Opaque, non-emissive toon / glow materials differ only by colour, so the Builder merges all of
+// them into ONE mesh with per-vertex colours. A kart + driver drops from ~30 draw calls to ~8.
+function vcBase(kind, side) {
+  const key = `vc|${kind}|${side}`;
+  if (matCache.has(key)) return matCache.get(key);
+  const m = kind === 'toon'
+    ? new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: toonGradient(), vertexColors: true, side })
+    : new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false, side });
+  matCache.set(key, m);
+  return m;
+}
+
 export function toonMat(color, opts = {}) {
   const key = `toon|${color}|${opts.emissive || ''}|${opts.ei || 0}|${opts.opacity ?? 1}|${opts.side || 0}`;
   if (matCache.has(key)) return matCache.get(key);
@@ -17,6 +29,7 @@ export function toonMat(color, opts = {}) {
     opacity: opts.opacity ?? 1,
     side: opts.side || THREE.FrontSide,
   });
+  if (!m.transparent && !opts.emissive) m.userData.vc = vcBase('toon', m.side);
   matCache.set(key, m);
   return m;
 }
@@ -25,6 +38,7 @@ export function glowMat(color, opacity = 1) {
   const key = `glow|${color}|${opacity}`;
   if (matCache.has(key)) return matCache.get(key);
   const m = new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, toneMapped: false });
+  if (!m.transparent) m.userData.vc = vcBase('glow', m.side);
   matCache.set(key, m);
   return m;
 }
@@ -61,8 +75,18 @@ export class Builder {
     const s = typeof t.s === 'number' ? [t.s, t.s, t.s] : t.s || [1, 1, 1];
     tmpM.compose(tmpP.set(...p), tmpQ.setFromEuler(tmpE.set(r[0], r[1], r[2])), tmpS.set(...s));
     g.applyMatrix4(tmpM);
-    if (!this.groups.has(mat)) this.groups.set(mat, []);
-    this.groups.get(mat).push(g);
+    let target = mat;
+    if (mat.userData.vc) {
+      // bake the material colour into the vertices and share one vertex-coloured material
+      target = mat.userData.vc;
+      const n = g.attributes.position.count;
+      const col = new Float32Array(n * 3);
+      const c = mat.color;
+      for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    if (!this.groups.has(target)) this.groups.set(target, []);
+    this.groups.get(target).push(g);
     return this;
   }
 

@@ -144,8 +144,9 @@ export class Race {
       this.views = this.humans.map((k, i) => ({
         camera: this.cams[i].camera,
         rect: rects[i],
-        before: () => this.track.lights.follow(k.pos),
+        before: () => { if (!this.sharedShadow) this.track.lights.follow(k.pos); },
       }));
+      this.shadowCenter = new THREE.Vector3();
       // name tags for split screen
       if (this.humans.length > 1) {
         this.humans.forEach((k, i) => {
@@ -216,7 +217,21 @@ export class Race {
   }
 
   render(renderer) {
-    renderer.renderViews(this.scene, this.views, this.track.theme.fog[0]);
+    // Split screen: when the players are close together one shadow map (covering all of them)
+    // is shared by every view; otherwise each view refreshes the shadows around its own kart.
+    this.sharedShadow = false;
+    if (this.humans.length > 1 && this.shadowCenter) {
+      const c = this.shadowCenter.set(0, 0, 0);
+      for (const k of this.humans) c.add(k.pos);
+      c.multiplyScalar(1 / this.humans.length);
+      let r = 0;
+      for (const k of this.humans) r = Math.max(r, Math.hypot(k.pos.x - c.x, k.pos.z - c.z));
+      if (r < 55) {
+        this.sharedShadow = true;
+        this.track.lights.follow(c, 70 + r);
+      }
+    }
+    renderer.renderViews(this.scene, this.views, this.track.theme.fog[0], this.sharedShadow);
   }
 
   fixedStep(h) {

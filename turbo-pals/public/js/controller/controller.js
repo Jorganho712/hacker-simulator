@@ -5,6 +5,7 @@ import { CHARACTERS, getCharacter } from '../data/characters.js';
 import { KARTS, WHEELS, PAINTS, TRAILS, ACCESSORIES, computeStats, getPaint } from '../data/karts.js';
 import { ITEMS } from '../data/items.js';
 import { avatarSVG } from '../data/avatars.js';
+import { P2PClientSocket } from '../net/p2p.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -77,7 +78,11 @@ function setPlayerColor(c) {
 }
 
 // ------------------------------------------------------------ socket
-const socket = io({ transports: ['websocket'], reconnection: true, reconnectionDelay: 400, reconnectionDelayMax: 2000 });
+// With the Node server (npm start) the phone talks Socket.IO; in the web version (GitHub Pages)
+// it connects straight to the game screen peer-to-peer (same API, see net/p2p.js).
+const socket = typeof io === 'function'
+  ? io({ transports: ['websocket'], reconnection: true, reconnectionDelay: 400, reconnectionDelayMax: 2000 })
+  : new P2PClientSocket(ROOM);
 const tokenKey = 'token_' + ROOM;
 
 function join() {

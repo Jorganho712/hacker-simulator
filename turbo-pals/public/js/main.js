@@ -17,7 +17,7 @@ import { escapeHtml } from './ui/hud.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const POINTS = [15, 12, 10, 8, 6, 4, 3, 2, 1, 0, 0, 0];
-// Web-only build (GitHub Pages): no Node server, so phone multiplayer is unavailable.
+// Web-only build (GitHub Pages): no Node server, so phones connect peer-to-peer (net/p2p.js).
 const STATIC = window.TP_STATIC === true || typeof window.io !== 'function';
 const KEYBOARD_COLOR = '#ff4d6d';
 const KART_ICONS = { comet: '🏎️', zipper: '🛵', brickboss: '🧱', hoverblade: '🛸', bubblepod: '🫧', dune: '🏜️', formula: '🏁', hotrod: '🔥', tub: '🛁', rocket: '🚀', monster: '🦖', retro: '🚗' };
@@ -84,7 +84,7 @@ class App {
     document.body.classList.toggle('touch', this.isTouch);
     this.input.bindTouch($('#touch'));
     this.net.on('lobby', () => this.onLobby());
-    this.net.on('status', () => { this.renderJoin(); this.updatePlayersChip(); });
+    this.net.on('status', () => { this.renderJoin(); this.onLobby(); });
     this.net.on('connection', (m) => this.onConnection(m));
     const unlock = () => this.audio.init();
     window.addEventListener('pointerdown', unlock);
@@ -93,9 +93,11 @@ class App {
     this.startAttract();
     this.show('s-splash', { replace: true });
     if (STATIC) {
-      const mb = $('[data-action="multi"]');
-      mb.classList.add('locked');
-      $('small', mb).textContent = 'Phones need the PC server (npm start)';
+      // web version: phones join over the internet (any network), no IP / certificate options
+      $('.join-opts').style.display = 'none';
+      $('#s-lobby .steps').innerHTML = `<li>Phones need <b>internet</b> (any Wi-Fi or mobile data).</li>
+            <li>Scan the QR code with the phone camera.</li>
+            <li>Pick your racer on the phone and press <b>READY</b>.</li>`;
     } else {
       fetch('./api/net').then((r) => r.json()).then((n) => { this.netInfo = n; this.renderJoin(); }).catch(() => {});
     }
@@ -109,7 +111,8 @@ class App {
   // ================================================================ main loop
   loop(now) {
     requestAnimationFrame((t) => this.loop(t));
-    const dt = Math.min(0.1, (now - this.last) / 1000);
+    const rawDt = (now - this.last) / 1000;
+    const dt = Math.min(0.1, rawDt);
     this.last = now;
     this.input.update(dt);
     if (this.podium) {
@@ -120,6 +123,7 @@ class App {
       for (let i = 0; i < n && this.race; i++) this.race.update(dt);
       if (this.race) this.race.render(this.renderer);
     }
+    if ((this.race || this.podium) && !document.hidden) this.renderer.adapt(rawDt);
     if (this.pendingResults) {
       const p = this.pendingResults;
       this.pendingResults = null;
@@ -322,8 +326,7 @@ class App {
         break;
       case 'battle': sfx(); this.ctx = { mode: 'battle' }; this.startSession(); break;
       case 'multi':
-        if (STATIC) { this.audio.sfx('back'); this.toast('Phone multiplayer needs the local server: run "npm start" on a computer (see the README). Single player works here!', 5000); return; }
-        sfx(); this.multi = true; this.show('s-lobby'); break;
+        sfx(); this.net.start(); this.multi = true; this.show('s-lobby'); break;
       case 'garage': sfx(); this.show('s-garage'); break;
       case 'settings': sfx(); this.show('s-settings'); break;
       case 'back': this.back(); break;
@@ -371,7 +374,7 @@ class App {
     if (players.length) {
       el.innerHTML = `📱 Room <b>${this.net.room || '····'}</b> ${players.map((p) => `<span class="pd" style="background:${p.connected ? p.color : '#555'}"></span>`).join('')}`;
     } else {
-      el.innerHTML = `🎮 ${escapeHtml(this.settings.name)} · ${STATIC ? 'single player · web version' : this.net.online ? 'phones can join in Local Multiplayer' : 'offline'}`;
+      el.innerHTML = `🎮 ${escapeHtml(this.settings.name)} · ${STATIC || this.net.online ? 'phones can join in Local Multiplayer' : 'offline'}`;
     }
   }
 
@@ -628,6 +631,7 @@ class App {
   }
 
   joinUrl() {
+    if (STATIC) return this.net.room ? new URL(`controller.html?room=${this.net.room}`, location.href).href : null;
     const n = this.netInfo;
     if (!n || !this.net.room) return null;
     const ip = this.settings.lanIp && n.addresses.some((a) => a.address === this.settings.lanIp) ? this.settings.lanIp : n.preferred;
@@ -641,14 +645,28 @@ class App {
     $('#room-code').textContent = this.net.room || '····';
     const url = this.joinUrl();
     const qr = $('#qr');
-    if (url) {
+    if (url && STATIC) {
+      // no server to draw the QR code: generate it in the browser
+      if (this.qrFor !== url) {
+        this.qrFor = url;
+        import('../vendor/qrcode-generator/qrcode.mjs').then(({ default: qrcode }) => {
+          const q = qrcode(0, 'M');
+          q.addData(url);
+          q.make();
+          if (this.qrFor === url) qr.src = q.createDataURL(8, 2);
+        }).catch(() => { $('#join-url').textContent = 'Could not draw the QR code — open: ' + url; });
+      }
+      $('#join-url').textContent = url;
+    } else if (url) {
       const src = `./api/qr?url=${encodeURIComponent(url)}`;
       if (qr.getAttribute('src') !== src) qr.src = src;
       $('#join-url').textContent = url;
     } else {
       qr.removeAttribute('src');
-      $('#join-url').textContent = this.net.online ? 'Loading network info…' : 'Connecting to the game server…';
+      this.qrFor = null;
+      $('#join-url').textContent = this.offlineText();
     }
+    if (STATIC) return;
     const sel = $('#ip-select');
     if (n) {
       const cur = url ? new URL(url).hostname : '';
@@ -698,9 +716,14 @@ class App {
     return ps.length > 0 && ps.every((p) => p.ready || !p.connected);
   }
 
+  offlineText() {
+    if (STATIC) return this.net.netError || 'Connecting to the online multiplayer service…';
+    return this.net.online ? 'Loading network info…' : 'Connecting to the game server…';
+  }
+
   lobbyStatusText() {
     const ps = this.net.players();
-    if (!this.net.online) return 'Connecting to the game server…';
+    if (!this.net.online) return this.offlineText();
     if (!ps.length) return 'Waiting for players… scan the QR code with up to 4 phones.';
     const waiting = ps.filter((p) => p.connected && !p.ready);
     if (waiting.length) return `${ps.length} player${ps.length > 1 ? 's' : ''} joined · waiting for ${waiting.map((p) => p.name).join(', ')} to press READY`;
@@ -780,7 +803,7 @@ class App {
   // ================================================================ settings
   renderSettings() {
     const s = this.settings;
-    const html = SETTINGS_DEF.map((d) => {
+    const html = SETTINGS_DEF.filter((d) => !(STATIC && d.key === 'qrHttps')).map((d) => {
       if (d.head) return `<div class="set-head">${d.head}</div>`;
       let val;
       if (d.action) {

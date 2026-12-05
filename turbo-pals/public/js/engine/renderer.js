@@ -10,8 +10,11 @@ export class Renderer {
     this.gl.toneMappingExposure = 1.0;
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = THREE.PCFShadowMap;
+    // shadow maps are refreshed explicitly (once per frame, or once per split-screen view)
+    this.gl.shadowMap.autoUpdate = false;
     this.gl.setScissorTest(false);
     this.quality = 'high';
+    this.scale = 1; // dynamic resolution factor (see adapt())
     this.size = new THREE.Vector2();
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -19,10 +22,48 @@ export class Renderer {
 
   setQuality(q) {
     this.quality = q;
-    const dpr = window.devicePixelRatio || 1;
-    this.gl.setPixelRatio(q === 'high' ? Math.min(dpr, 1.75) : q === 'medium' ? Math.min(dpr, 1.25) : 0.85);
+    this.scale = 1;
+    this.perf = { t: 0, n: 0, cool: 0, floor: 0.5 };
     this.gl.shadowMap.enabled = q !== 'low';
+    this.applyPixelRatio();
+  }
+
+  basePixelRatio() {
+    const dpr = window.devicePixelRatio || 1;
+    const q = this.quality;
+    return q === 'high' ? Math.min(dpr, 1.5) : q === 'medium' ? Math.min(dpr, 1) : Math.min(dpr, 0.75);
+  }
+
+  applyPixelRatio() {
+    const pr = Math.max(0.4, this.basePixelRatio() * this.scale);
+    if (Math.abs(pr - this.gl.getPixelRatio()) < 0.01) return;
+    this.gl.setPixelRatio(pr);
     this.resize();
+  }
+
+  /**
+   * Dynamic resolution: called every frame with the real frame time. If the game runs below
+   * ~50 fps the render resolution drops in small steps; when there is headroom it climbs back.
+   */
+  adapt(dt) {
+    const p = this.perf;
+    if (!p || dt <= 0 || dt > 0.25) return; // ignore hitches (tab switch, loading)
+    p.t += dt; p.n++;
+    if (p.cool > 0) { p.cool -= dt; if (p.t < 1) return; }
+    if (p.t < 1) return;
+    const avg = p.t / p.n;
+    p.t = 0; p.n = 0;
+    if (p.cool > 0) return;
+    if (avg > 1 / 50 && this.scale > p.floor) {
+      this.scale = Math.max(p.floor, this.scale - (avg > 1 / 30 ? 0.2 : 0.1));
+      p.cool = 1.5;
+      p.lastDrop = performance.now();
+      this.applyPixelRatio();
+    } else if (avg < 1 / 57 && this.scale < 1 && performance.now() - (p.lastDrop || 0) > 8000) {
+      this.scale = Math.min(1, this.scale + 0.1);
+      p.cool = 3;
+      this.applyPixelRatio();
+    }
   }
 
   resize() {
@@ -45,7 +86,7 @@ export class Renderer {
    * Render one scene into several viewports.
    * views: [{ camera, rect:{x,y,w,h} (normalized, top-left origin), before?: fn }]
    */
-  renderViews(scene, views, clearColor) {
+  renderViews(scene, views, clearColor, sharedShadow = false) {
     const gl = this.gl;
     const W = this.size.x, H = this.size.y;
     gl.setScissorTest(true);
@@ -55,6 +96,7 @@ export class Renderer {
       gl.setClearColor(clearColor, 1);
       gl.clear();
     }
+    let first = true;
     for (const v of views) {
       const x = Math.floor(v.rect.x * W), y = Math.floor((1 - v.rect.y - v.rect.h) * H);
       const w = Math.ceil(v.rect.w * W), h = Math.ceil(v.rect.h * H);
@@ -64,6 +106,8 @@ export class Renderer {
       v.camera.aspect = w / h;
       v.camera.updateProjectionMatrix();
       if (v.before) v.before();
+      if (first || !sharedShadow) gl.shadowMap.needsUpdate = true;
+      first = false;
       gl.render(scene, v.camera);
     }
     gl.setScissorTest(false);
@@ -84,6 +128,7 @@ export class Renderer {
       it.camera.updateProjectionMatrix();
       gl.clearDepth();
       if (it.before) it.before();
+      gl.shadowMap.needsUpdate = true;
       gl.render(scene, it.camera);
     }
     gl.setScissorTest(false);
@@ -143,7 +188,14 @@ export function makeLights(theme) {
   group.add(sun.target);
   const amb = new THREE.AmbientLight(0xffffff, 0.18);
   group.add(amb);
-  return { group, sun, hemi, amb, follow(target) {
+  let extent = s;
+  return { group, sun, hemi, amb, follow(target, half = s) {
+    if (half !== extent) {
+      extent = half;
+      const c = sun.shadow.camera;
+      c.left = -half; c.right = half; c.top = half; c.bottom = -half;
+      c.updateProjectionMatrix();
+    }
     sun.position.copy(target).addScaledVector(d, 160);
     sun.target.position.copy(target);
     sun.target.updateMatrixWorld();

@@ -45,6 +45,8 @@ app.use((req, res, next) => {
   next();
 });
 app.use('/vendor/three', express.static(path.join(ROOT, 'node_modules/three')));
+app.use('/vendor/peerjs', express.static(path.join(ROOT, 'node_modules/peerjs/dist')));
+app.use('/vendor/qrcode-generator', express.static(path.join(ROOT, 'node_modules/qrcode-generator/dist')));
 app.use('/fonts/fredoka', express.static(path.join(ROOT, 'node_modules/@fontsource/fredoka')));
 app.use('/fonts/bungee', express.static(path.join(ROOT, 'node_modules/@fontsource/bungee')));
 app.get('/play', (req, res) => res.sendFile(path.join(ROOT, 'public/controller.html')));

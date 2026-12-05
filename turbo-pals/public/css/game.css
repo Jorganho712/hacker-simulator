@@ -262,7 +262,7 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; b
 .hud-split.on { animation: splitIn 3s; }
 .hud-split .good { color: var(--green); } .hud-split .bad { color: #ff5161; }
 @keyframes splitIn { 10%, 80% { opacity: 1; } }
-.hud-minimap { position: absolute; width: clamp(140px, 22vmin, 260px); height: auto; aspect-ratio: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+.hud-minimap { position: absolute; width: clamp(140px, 22vmin, 260px); height: auto; aspect-ratio: 1; }
 .hud-minimap.corner { left: 1.5%; bottom: 2%; }
 .hud-minimap.bottom { left: 50%; bottom: 2%; transform: translateX(-50%); }
 .hud-minimap.center { left: 50%; top: 50%; transform: translate(-50%, -50%); width: clamp(120px, 18vmin, 200px); }
@@ -291,7 +291,7 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; b
 #touch { display: none; position: fixed; inset: 0; z-index: 25; pointer-events: none; }
 body.touch.racing #touch { display: block; }
 body.touch { touch-action: none; overscroll-behavior: none; }
-#touch button { pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; font: 400 clamp(13px, 2.4vmin, 20px) var(--display); color: #fff; border: 3px solid rgba(255,255,255,.55); background: rgba(20,10,50,.42); backdrop-filter: blur(2px); border-radius: 50%; display: grid; place-items: center; text-shadow: 0 2px 0 rgba(0,0,0,.4); transition: transform .06s, background .06s; }
+#touch button { pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; font: 400 clamp(13px, 2.4vmin, 20px) var(--display); color: #fff; border: 3px solid rgba(255,255,255,.55); background: rgba(20,10,50,.42); border-radius: 50%; display: grid; place-items: center; text-shadow: 0 2px 0 rgba(0,0,0,.4); transition: transform .06s, background .06s; }
 #touch button.on { transform: scale(.92); background: rgba(255,255,255,.35); }
 .t-steer { position: absolute; left: max(2vw, env(safe-area-inset-left)); bottom: 4vh; display: flex; gap: 2.5vmin; }
 .t-steer button { width: 19vmin; height: 19vmin; font-size: 7vmin !important; }
